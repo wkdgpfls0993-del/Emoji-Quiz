@@ -480,6 +480,24 @@ body { background-color:var(--page); background-image:linear-gradient(#eee5ff66 
 .slot { aspect-ratio:1; border:2px dashed #5f597d; background:#f4eafa; border-radius:12px; }
 .slot.filled { border:2px solid var(--navy); background:#ffe398; box-shadow:1px 2px var(--navy); }
 .side .secret { background:var(--navy); }
+/* 힌트 카드 눌러 열기: 다음 차례만 누를 수 있다 */
+.hint.next { cursor:pointer; transition:transform .12s; }
+.hint.next:hover,.hint.next:focus-visible { transform:translateY(-3px); outline:3px solid var(--sun); outline-offset:2px; }
+.hint.locked { cursor:not-allowed; }
+.hint.locked .q { opacity:.45; }
+.hint .tap { grid-row:4; align-self:start; font:400 clamp(15px,1.15vw,21px)/1.3 var(--display); color:var(--navy); }
+.hint.locked .tap { opacity:.55; }
+/* 추천 나라 도움말, 출제자 직접 입력 */
+.secret .tips { list-style:none; margin:.7em auto 0; padding:0; max-width:680px; display:grid; gap:.45em; text-align:left;
+  font:400 clamp(16px,1.3vw,24px)/1.45 var(--body); color:#fff; }
+.secret .tips li { display:flex; gap:.6em; align-items:baseline; }
+.secret .tips b { flex:none; padding:.05em .5em; border-radius:8px; background:var(--sun); color:var(--navy); font:700 .85em/1.4 var(--display); }
+.secret.mini .tips { font-size:15px; gap:.35em; margin-top:.5em; }
+.secret.own { cursor:default; user-select:auto; -webkit-user-select:auto; touch-action:auto; gap:16px; align-content:center; }
+.secret.own label { font-size:clamp(20px,1.8vw,34px); }
+.secret.own input { width:min(100%,540px); padding:.35em .6em; border:3px solid #fff0af; border-radius:16px; background:#fffdf3; color:var(--navy);
+  font:400 clamp(26px,2.4vw,44px)/1.2 var(--display); text-align:center; outline:none; }
+.secret.own input:focus { box-shadow:0 0 0 4px var(--sun); }
 .palette { --caption:"이모지 팔레트"; --rail-color:var(--sky); }
 .palette .tabs { top:0; background:var(--cream); }
 .cat { margin:14px 0 20px; }
@@ -626,6 +644,36 @@ const HINT_LABEL = ['힌트 1','힌트 2','힌트 3'];
 const EXTRA = ['대한민국','영국','독일','스페인','그리스','튀르키예','멕시코','인도네시아','필리핀','남아프리카 공화국','에티오피아','쿠바','핀란드','네팔','싱가포르','아랍에미리트','아이슬란드','모로코'];
 const ALL_NAMES = [...QUIZ.map(q=>q.n), ...EXTRA];
 
+// 모드2 '게임이 추천'일 때 출제자에게 보여 줄 짧은 도움말 [근거 태그, 설명]
+// 모드1 나라는 QUIZ의 해명을 그대로 쓰고, EXTRA 나라만 여기에 적는다.
+const EXTRA_TIPS = {
+ '대한민국':[['지형','삼면이 바다인 반도, 국토의 약 70%가 산지예요.'],['산업','반도체·자동차·배를 만들어 수출해요.'],['문화','김치 같은 발효 음식, 케이팝.']],
+ '영국':[['기후','편서풍 영향으로 비가 잦고 흐린 날이 많아요.'],['지형','그레이트브리튼섬 등으로 이루어진 섬나라예요.'],['상징','빅벤 시계탑, 홍차 문화, 축구.']],
+ '독일':[['산업','자동차·기계를 만드는 제조업 강국이에요.'],['지형','라인강이 흐르는 유럽 중부의 나라예요.'],['문화','맥주 축제 옥토버페스트, 소시지.']],
+ '스페인':[['기후','여름이 덥고 건조한 지중해성 기후예요.'],['농업','올리브 생산 세계 1위, 오렌지도 많이 길러요.'],['문화','플라멩코 춤, 사그라다 파밀리아 성당.']],
+ '그리스':[['지형','에게해에 크고 작은 섬이 아주 많아요.'],['농업','지중해성 기후라 올리브를 많이 길러요.'],['문화','고대 올림픽이 시작된 곳, 파르테논 신전.']],
+ '튀르키예':[['지형','아시아와 유럽에 걸쳐 있고, 보스포루스 해협이 둘을 나눠요.'],['자연','카파도키아의 기암괴석 위로 열기구가 떠요.'],['문화','케밥 요리, 둥근 지붕의 모스크.']],
+ '멕시코':[['농업','옥수수를 처음 기르기 시작한 곳, 타코의 나라.'],['자연','건조한 북부 지역에 선인장이 많아요.'],['문화','마야·아스테카 문명의 피라미드.']],
+ '인도네시아':[['지형','1만 개가 넘는 섬으로 이루어지고 화산이 많아요.'],['기후','1년 내내 더운 열대 기후, 열대우림.'],['산업','팜유 생산 세계 1위예요.']],
+ '필리핀':[['지형','7천 개가 넘는 섬, 화산과 태풍이 잦아요.'],['농업','바나나·코코넛을 많이 길러요.'],['생활','화려하게 꾸민 버스 지프니가 다녀요.']],
+ '남아프리카 공화국':[['지형','아프리카 대륙 남쪽 끝, 희망봉이 있어요.'],['산업','금·다이아몬드 같은 광물 자원이 풍부해요.'],['자연','사파리 국립공원, 펭귄이 사는 해변.']],
+ '에티오피아':[['지형','국토 상당 부분이 높은 고원이에요.'],['농업','커피의 원산지로 알려져 있어요.'],['상징','마라톤 강국.']],
+ '쿠바':[['지형','카리브해에 있는 섬나라예요.'],['농업','사탕수수와 담배(시가)를 길러요.'],['문화','살사 음악, 거리를 달리는 오래된 자동차.']],
+ '핀란드':[['지형','호수가 아주 많아 "호수의 나라"라고 불러요.'],['기후','겨울이 길고 춥고, 오로라가 떠요.'],['문화','사우나, 산타 마을, 침엽수림.']],
+ '네팔':[['지형','히말라야산맥과 세계 최고봉 에베레스트산.'],['생활','산비탈에 계단식 논을 만들어요.'],['문화','부처가 태어난 룸비니, 불교·힌두교 사원.']],
+ '싱가포르':[['지형','말레이반도 끝의 작은 섬 도시 국가예요.'],['산업','큰 무역항과 금융 산업이 발달했어요.'],['상징','사자 머리 물고기 머라이언, 열대 기후.']],
+ '아랍에미리트':[['기후','덥고 건조한 사막 기후예요.'],['산업','석유 수출, 두바이 관광.'],['상징','세계에서 가장 높은 건물 부르즈 할리파.']],
+ '아이슬란드':[['지형','판의 경계에 있어 화산과 빙하가 함께 있어요.'],['자원','땅속 열로 전기를 만드는 지열 발전, 온천.'],['상징','오로라, 고래 관광.']],
+ '모로코':[['지형','아틀라스산맥과 사하라 사막이 있어요.'],['위치','좁은 지브롤터 해협 건너 스페인과 마주 봐요.'],['생활','전통 시장과 낙타, 향신료 요리.']],
+};
+const tipsOf = name => {
+  const key=String(name||'').replace(/\s/g,'');
+  const q=QUIZ.find(x=>x.n.replace(/\s/g,'')===key);
+  if(q) return q.h.map(h=>[h[1],h[2]]);
+  const k=Object.keys(EXTRA_TIPS).find(x=>x.replace(/\s/g,'')===key);
+  return k?EXTRA_TIPS[k]:null;
+};
+
 // 모드2 이모지 팔레트 (카테고리 = 근거 태그)
 const PALETTE = [
  {cat:'기후·날씨', items:['☀️','🌤️','☁️','🌧️','⛈️','🌩️','❄️','☃️','🌨️','🌪️','🌀','🌫️','🌬️','💨','🌈','🌡️','🥶','🥵','💧','🌙','🌌','🌅']},
@@ -651,11 +699,11 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const E=s=>`<span class="emo">${s}</span>`;
 const splitEmoji=s=>{ try{return [...new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(s)].map(x=>x.segment)}catch(e){return [s]} };
 const makeTeams=n=>Array.from({length:n},(_,i)=>({name:TEAM_NAMES[i],color:COLORS[i],score:0}));
-let S={screen:'intro', cfg1:{teams:2,count:10}, cfg2:{style:'together',teams:2,rounds:2,count:10,time:90}};
+let S={screen:'intro', cfg1:{teams:2,count:10}, cfg2:{style:'together',pick:'auto',teams:2,rounds:2,count:10,time:90}};
 let tick=null;
 function stopTimer(){ if(tick){clearInterval(tick);tick=null;} }
 function go(screen){ S.screen=screen; render(); window.scrollTo(0,0); }
-function render(){ $app.innerHTML=VIEWS[S.screen](); }
+function render(){ $app.innerHTML=VIEWS[S.screen](); $app.querySelector('[data-autofocus]')?.focus(); }
 function setCfg(k,f,v){ S[k][f]=v; render(); }
 function pills(k,f,opts,suffix=''){
   return `<div class="pills">${opts.map(o=>`<button class="pill ${S[k][f]===o?'on':''}" onclick="setCfg('${k}','${f}',${typeof o==='string'?`'${o}'`:o})">${o==='all'?'전체':o+suffix}</button>`).join('')}</div>`;
@@ -744,6 +792,14 @@ VIEWS.setup2=()=>`
           <span class="emo">⚔️</span><b>팀별 대항</b><small>팀이 돌아가며 출제하고, 맞힌 팀이 점수를 얻어요.</small></button>
       </div>
     </div>
+    <div class="opt"><label>나라 정하기</label>
+      <div class="styles">
+        <button class="style ${S.cfg2.pick!=='self'?'on':''}" onclick="setCfg('cfg2','pick','auto')">
+          <span class="emo">🎲</span><b>게임이 추천</b><small>게임이 나라를 골라 주고, 출제에 도움이 되는 짧은 설명도 함께 보여 줘요.</small></button>
+        <button class="style ${S.cfg2.pick==='self'?'on':''}" onclick="setCfg('cfg2','pick','self')">
+          <span class="emo">✍️</span><b>출제자가 직접</b><small>출제자가 잘 아는 나라를 몰래 직접 써요.</small></button>
+      </div>
+    </div>
     ${S.cfg2.style==='team'
       ? `<div class="opt"><label>팀 수</label>${pills('cfg2','teams',[2,3,4],'팀')}</div>
          <div class="opt"><label>팀별 출제 횟수</label>${pills('cfg2','rounds',[1,2,3],'번')}</div>`
@@ -774,6 +830,8 @@ function resetQ(){
 }
 function cur(){ return Q.deck[Q.idx]; }
 function nextHint(){ if(Q.revealed) return nextQ(); if(Q.stage<3){Q.stage++; render();} }
+// 힌트 카드를 눌러 연다. 바로 다음 차례 카드만 열리고, 건너뛰어 누르면 열리지 않는다.
+function openHint(i){ if(Q.revealed || i!==Q.stage || Q.stage>=3) return; Q.stage++; render(); }
 function choose(i){
   if(Q.revealed) return;
   const c=Q.choices[i];
@@ -794,11 +852,12 @@ VIEWS.quiz=()=>{
     </div>
     <div class="hints">
       ${q.h.map((h,i)=>{
-        const open=i<Q.stage;
-        return `<div class="hint ${open?'open':''}">
+        const open=i<Q.stage, next=!open&&i===Q.stage&&!Q.revealed, locked=!open&&!next;
+        return `<div class="hint ${open?'open':''} ${next?'next':''} ${locked?'locked':''}"
+          ${open?'':`onclick="openHint(${i})"`} ${next?`role="button" tabindex="0" aria-label="${HINT_LABEL[i]} 열기" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();openHint(${i});}"`:''}>
           <div class="lab">${HINT_LABEL[i]} · ${h[1]}</div>
           ${open?`<div class="e emo pop">${h[0]}</div>`:`<div class="q">?</div>`}
-          ${Q.revealed?`<div class="why">${h[2]}</div>`:''}
+          ${Q.revealed?`<div class="why">${h[2]}</div>`:next?`<div class="tap">눌러서 열기</div>`:locked?`<div class="tap">${HINT_LABEL[i-1]} 먼저 열어요</div>`:''}
         </div>`;}).join('')}
     </div>
     <div class="choices">${Q.choices.map((c,i)=>{
@@ -810,8 +869,7 @@ VIEWS.quiz=()=>{
   <div class="controls">
     ${Q.revealed
       ? `<button class="btn primary" onclick="nextQ()">${Q.idx+1>=Q.deck.length?'결과 보기 🏆':'다음 나라 ▶'}<span class="kbd">Space</span></button>`
-      : `<button class="btn primary" onclick="nextHint()" ${Q.stage>=3?'disabled':''}>다음 이모지 ▶<span class="kbd">Space</span></button>
-         <button class="btn" onclick="reveal1()">정답 공개<span class="kbd">Enter</span></button>`}
+      : `<button class="btn" onclick="reveal1()">정답 공개<span class="kbd">Enter</span></button>`}
   </div>`;
 };
 
@@ -821,12 +879,18 @@ function start2(){
   const c=S.cfg2;
   const together=c.style==='together';
   R={together,teams:together?[]:makeTeams(c.teams),total:together?c.count:c.teams*c.rounds,turn:0,
-     deck:shuffle(ALL_NAMES),time:c.time,tab:-1,history:[],solved:0};
+     deck:shuffle(ALL_NAMES),time:c.time,tab:-1,history:[],solved:0,own:c.pick==='self'};
   newTurn(); go('catch');
 }
 function presenter(){ return R.together?-1:R.turn%R.teams.length; }
 function setTab(i){ R.tab=i; render(); }
-function newTurn(){ R.phase='peek'; R.picks=[]; R.reroll=1; R.result=null; R.country=R.deck.pop()||shuffle(ALL_NAMES)[0]; }
+function newTurn(){ R.phase='peek'; R.picks=[]; R.reroll=1; R.result=null; R.draft=''; R.country=R.own?'':(R.deck.pop()||shuffle(ALL_NAMES)[0]); }
+function draftOwn(v){ R.draft=v; const b=document.getElementById('ownGo'); if(b) b.disabled=!v.trim(); }
+function setOwn(){
+  const v=(R.draft||'').replace(/[<>&"'`]/g,'').trim();   // 화면에 그대로 넣으므로 특수 기호는 뺀다
+  if(!v) return;
+  R.country=v; toCompose();
+}
 function reroll(){ if(R.reroll<=0) return; R.reroll--; R.country=R.deck.pop()||shuffle(ALL_NAMES)[0]; render(); }
 function peek(on){ const el=document.getElementById('secret'); if(el) el.classList.toggle('peek',on); }
 function pick(ci,ii){ if(R.picks.length>=5) return; R.picks.push(PALETTE[ci].items[ii]); render(); }
@@ -855,10 +919,18 @@ function award2(t){
 function nextTurn(){ R.turn++; if(R.turn>=R.total){ go('result2'); return; } newTurn(); render(); }
 
 function secretCard(mini=false){
+  const tips=tipsOf(R.country);
   return `<div id="secret" class="secret ${mini?'mini':''}"
      onpointerdown="peek(true)" onpointerup="peek(false)" onpointerleave="peek(false)" onpointercancel="peek(false)" oncontextmenu="return false">
-     <div class="cover">${E('🤫')} ${mini?'꾹 눌러서 나라 다시 보기':'출제자만! 꾹 누르고 있으면 나라가 보여요'}</div>
-     <div class="reveal">${R.country}</div>
+     <div class="cover">${E('🤫')} ${mini?(tips?'꾹 눌러서 나라·도움말 다시 보기':'꾹 눌러서 나라 다시 보기'):(tips?'출제자만! 꾹 누르고 있으면 나라와 출제 도움말이 보여요':'출제자만! 꾹 누르고 있으면 나라가 보여요')}</div>
+     <div class="reveal">${R.country}${tips?`<ul class="tips">${tips.map(([t,x])=>`<li><b>${t}</b>${x}</li>`).join('')}</ul>`:''}</div>
+  </div>`;
+}
+function ownCard(){
+  return `<div class="secret own">
+     <label for="ownCountry">${E('✍️')} 출제할 나라 이름을 써 주세요</label>
+     <input id="ownCountry" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="예: 대한민국" data-autofocus
+       value="${(R.draft||'').replace(/"/g,'&quot;')}" oninput="draftOwn(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();setOwn();}">
   </div>`;
 }
 
@@ -871,10 +943,12 @@ VIEWS.catch=()=>{
     <div class="stage">
       <div class="turn-title">${E('🎤')} ${teamTag} 출제자, 앞으로 나와 주세요!</div>
       <div class="turn-sub">${E('🙈')} 다른 친구들은 잠깐 눈을 가려요</div>
-      ${secretCard()}
+      ${R.own?ownCard():secretCard()}
       <div class="controls">
-        <button class="btn" onclick="reroll()" ${R.reroll<=0?'disabled':''}>${E('🔄')} 다른 나라로 (${R.reroll}회)</button>
-        <button class="btn orange" onclick="toCompose()">확인했어요 → 이모지 고르기</button>
+        ${R.own
+          ? `<button id="ownGo" class="btn orange" onclick="setOwn()" ${(R.draft||'').trim()?'':'disabled'}>정했어요 → 이모지 고르기</button>`
+          : `<button class="btn" onclick="reroll()" ${R.reroll<=0?'disabled':''}>${E('🔄')} 다른 나라로 (${R.reroll}회)</button>
+        <button class="btn orange" onclick="toCompose()">확인했어요 → 이모지 고르기</button>`}
       </div>
     </div>`;
 
@@ -947,7 +1021,7 @@ function resultView(teams,again){
       <p>안녕~ 우승팀입니다! 이거 제 이모지야~ ${E('😎')}</p>
     </div>
     <div class="podium">${sorted.map((t,i)=>`<div class="rank" style="background:${t.color}"><span class="m">${medals[t.score===top?0:Math.min(i,3)]}</span>${t.name}<span class="s">${t.score}점</span></div>`).join('')}</div>
-    <div class="controls"><button class="btn primary" onclick="${again}">한 판 더! ${E('🔁')}</button><button class="btn" onclick="go('intro')">처음으로</button></div>`;
+    <div class="controls"><button class="btn primary" onclick="${again}">한 판 더! ${E('🔁')}</button><button class="btn" onclick="saveResult(2)">결과 저장 ${E('📷')}</button><button class="btn" onclick="go('intro')">처음으로</button></div>`;
 }
 VIEWS.result1=()=>`${topbar()}
   <div class="hero" style="padding-top:10px">
@@ -957,7 +1031,7 @@ VIEWS.result1=()=>`${topbar()}
   </div>
   <div class="podium" style="max-width:820px">${Q.deck.map(q=>`<div class="rank" style="background:var(--card);color:var(--ink);box-shadow:0 0 0 3px var(--line) inset;font-size:24px">
     ${q.n}<span class="s emo" style="font-size:30px">${q.h.map(h=>h[0]).join(' ')}</span></div>`).join('')}</div>
-  <div class="controls"><button class="btn primary" onclick="start1()">한 판 더! ${E('🔁')}</button><button class="btn" onclick="go('intro')">처음으로</button></div>`;
+  <div class="controls"><button class="btn primary" onclick="start1()">한 판 더! ${E('🔁')}</button><button class="btn" onclick="saveResult(1)">결과 저장 ${E('📷')}</button><button class="btn" onclick="go('intro')">처음으로</button></div>`;
 VIEWS.result2=()=>R.together?`${topbar()}
   <div class="hero" style="padding-top:10px">
     <div class="big emo">🤝</div>
@@ -966,8 +1040,117 @@ VIEWS.result2=()=>R.together?`${topbar()}
   </div>
   <div class="podium" style="max-width:820px">${R.history.map(h=>`<div class="rank" style="background:var(--card);color:var(--ink);box-shadow:0 0 0 3px var(--line) inset;font-size:24px">
     ${h.ok?'⭕':'❌'} ${h.country}<span class="s emo" style="font-size:30px">${h.picks.join(' ')}</span></div>`).join('')}</div>
-  <div class="controls"><button class="btn orange" onclick="start2()">한 판 더! ${E('🔁')}</button><button class="btn" onclick="go('intro')">처음으로</button></div>`
+  <div class="controls"><button class="btn orange" onclick="start2()">한 판 더! ${E('🔁')}</button><button class="btn" onclick="saveResult(2)">결과 저장 ${E('📷')}</button><button class="btn" onclick="go('intro')">처음으로</button></div>`
   : resultView(R.teams,'start2()');
+
+/* ---------- 결과 저장 (JPG) ---------- */
+// 화면을 찍지 않고 결과 내용을 캔버스에 다시 그려서, 목록이 길어도 한 장에 모두 담는다.
+function rrPath(ctx,x,y,w,h,r){
+  ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function rrBox(ctx,x,y,w,h,r,fill){
+  rrPath(ctx,x+2,y+3,w,h,r); ctx.fillStyle='#292768'; ctx.fill();
+  rrPath(ctx,x,y,w,h,r); ctx.fillStyle=fill; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='#292768'; ctx.stroke();
+}
+const SAVE_FONT=(px)=>`${px}px "Jua","Malgun Gothic","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+function fitFont(ctx,text,maxW,px,min=14){
+  ctx.font=SAVE_FONT(px);
+  while(px>min && ctx.measureText(text).width>maxW){ px--; ctx.font=SAVE_FONT(px); }
+  return px;
+}
+async function saveResult(mode){
+  try{ await document.fonts.load(SAVE_FONT(40)); }catch(e){}
+  let title, headline, sub, items=[], teams=null, top=0;
+  if(mode===1){
+    title='이모지 자기소개 퀴즈';
+    headline=`우리 반이 맞힌 나라 ${Q.solved} / ${Q.deck.length}`;
+    sub='오늘 만난 나라들, 이거 걔네 이모지야~ 😎';
+    items=Q.deck.map(q=>({name:q.n, emo:q.h.map(h=>h[0]).join(' ')}));
+  } else {
+    title='이모지 캐치마인드 · '+(R.together?'함께 하기':'팀별 대항');
+    items=R.history.map(h=>({name:(h.ok?'⭕ ':'❌ ')+h.country, emo:h.picks.join(' ')}));
+    if(R.together){
+      headline=`우리 반이 맞힌 나라 ${R.solved} / ${R.total}`;
+      sub='우리가 만든 나라 이모지 모음~ 😎';
+    } else {
+      teams=[...R.teams].sort((a,b)=>b.score-a.score);
+      top=teams[0].score; const winners=teams.filter(t=>t.score===top);
+      headline=teams.length===1?`${top}점 획득!`:winners.length>1?'공동 우승!':`${winners[0].name} 우승!`;
+      sub='안녕~ 우승팀입니다! 이거 제 이모지야~ 😎';
+    }
+  }
+
+  // 배치 계산 (논리 크기 1000px 폭, 2배로 그려 선명하게)
+  const W=1000, PAD=40, GAP=16, colW=(W-PAD*2-GAP)/2, itemH=104, rankH=64;
+  let H=PAD+40+20+80+50+30;                                  // 머리말·제목·설명
+  if(teams) H+=teams.length*(rankH+12)+30;                   // 팀 순위
+  if(items.length) H+=44+Math.ceil(items.length/2)*(itemH+GAP);  // 나라 목록
+  H+=PAD;
+  const SC=2, cv=document.createElement('canvas');
+  cv.width=W*SC; cv.height=H*SC;
+  const ctx=cv.getContext('2d'); ctx.scale(SC,SC); ctx.textBaseline='middle';
+
+  // 배경
+  ctx.fillStyle='#ffe2ec'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#e1b2c3';
+  for(let y=8;y<H;y+=15) for(let x=8;x<W;x+=15){ ctx.beginPath(); ctx.arc(x,y,1.2,0,Math.PI*2); ctx.fill(); }
+
+  // 머리말
+  const now=new Date(), p2=n=>String(n).padStart(2,'0');
+  const dateTxt=`${now.getFullYear()}.${p2(now.getMonth()+1)}.${p2(now.getDate())}`;
+  let y=PAD;
+  rrBox(ctx,PAD,y,W-PAD*2,40,20,'#292768');
+  ctx.fillStyle='#ffffff'; ctx.textAlign='left'; ctx.font=SAVE_FONT(22);
+  ctx.fillText(`이거 제 이모지야~ · ${title}`,PAD+20,y+21);
+  ctx.textAlign='right'; ctx.fillText(dateTxt,W-PAD-20,y+21);
+  y+=40+20;
+
+  // 제목·설명
+  ctx.textAlign='center'; ctx.fillStyle='#292768';
+  fitFont(ctx,'🏆 '+headline,W-PAD*2,56); ctx.fillText('🏆 '+headline,W/2,y+40);
+  y+=80;
+  ctx.fillStyle='#73314d'; fitFont(ctx,sub,W-PAD*2,26); ctx.fillText(sub,W/2,y+25);
+  y+=50+30;
+
+  // 팀 순위
+  if(teams){
+    const medals=['🥇','🥈','🥉','🏅'], rw=640, rx=(W-rw)/2;
+    teams.forEach((t,i)=>{
+      rrBox(ctx,rx,y,rw,rankH,16,t.color);
+      ctx.fillStyle='#292768'; ctx.font=SAVE_FONT(34);
+      ctx.textAlign='left'; ctx.fillText(`${medals[t.score===top?0:Math.min(i,3)]}  ${t.name}`,rx+24,y+rankH/2+2);
+      ctx.textAlign='right'; ctx.fillText(`${t.score}점`,rx+rw-24,y+rankH/2+2);
+      y+=rankH+12;
+    });
+    y+=30;
+  }
+
+  // 나라 목록
+  if(items.length){
+    ctx.textAlign='left'; ctx.fillStyle='#292768'; ctx.font=SAVE_FONT(26);
+    ctx.fillText(mode===1?'오늘 만난 나라':'출제한 나라와 이모지',PAD,y+16);
+    y+=44;
+    items.forEach((it,i)=>{
+      const col=i%2, row=Math.floor(i/2);
+      const x=PAD+col*(colW+GAP), yy=y+row*(itemH+GAP);
+      rrBox(ctx,x,yy,colW,itemH,16,(i%4===1||i%4===2)?'#d6f2e8':'#fff1c6');
+      ctx.fillStyle='#292768'; ctx.textAlign='left';
+      fitFont(ctx,it.name,colW-36,28); ctx.fillText(it.name,x+18,yy+28);
+      fitFont(ctx,it.emo,colW-36,40); ctx.fillText(it.emo,x+18,yy+72);
+    });
+  }
+
+  const fname=`${mode===1?'이모지자기소개퀴즈':'이모지캐치마인드'}_결과_${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}_${p2(now.getHours())}${p2(now.getMinutes())}.jpg`;
+  cv.toBlob(b=>{
+    if(!b){ alert('결과 그림을 만들지 못했어요. 다시 눌러 주세요.'); return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  },'image/jpeg',0.92);
+}
 
 /* ---------- 키보드 ---------- */
 document.addEventListener('keydown',e=>{
