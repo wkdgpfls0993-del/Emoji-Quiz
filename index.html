@@ -504,7 +504,7 @@ body { background-color:var(--page); background-image:linear-gradient(#eee5ff66 
 .secret.own input::selection { background:transparent; color:transparent; }
 .secret.own input:focus { box-shadow:0 0 0 4px var(--sun); }
 .own-mask { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; overflow:hidden;
-  font:400 clamp(22px,2vw,36px)/1 var(--display); letter-spacing:.15em; color:var(--navy); }
+  font:400 clamp(22px,2vw,36px)/1 var(--display); color:var(--navy); }
 .own-field.peek input { color:var(--navy); -webkit-text-fill-color:var(--navy); }
 .own-field.peek .own-mask { visibility:hidden; }
 .secret.own .own-peek { color:var(--navy); background:#fffdf3; user-select:none; -webkit-user-select:none; touch-action:none; }
@@ -937,11 +937,12 @@ function secretCard(mini=false){
   </div>`;
 }
 // 쓴 글자는 화면에 ●로만 보인다(비밀번호 칸은 한글 입력이 막히는 브라우저가 있어 쓰지 않는다).
-const ownMask = v => '●'.repeat(splitEmoji(v||'').length);
+// 글자 수도 드러나지 않게, 무엇을 쓰든 같은 문구만 보인다.
+const ownMask = v => (v||'').length ? '🤫 비밀 입력 중' : '';
 function ownPeek(on){ document.getElementById('ownField')?.classList.toggle('peek',on); }
 function ownCard(){
   return `<div class="secret own">
-     <label for="ownCountry">${E('✍️')} 출제할 나라 이름을 써 주세요<small>${E('🔒')} 쓴 글자는 ●로 가려져요</small></label>
+     <label for="ownCountry">${E('✍️')} 출제할 나라 이름을 써 주세요<small>${E('🔒')} 쓴 글자는 가려져서 보이지 않아요</small></label>
      <div id="ownField" class="own-field">
        <input id="ownCountry" type="text" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="예: 대한민국" data-autofocus
          value="${(R.draft||'').replace(/"/g,'&quot;')}" oninput="draftOwn(this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();setOwn();}">
