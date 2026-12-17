@@ -6,3 +6,7 @@
 - **모드 2 · 이모지 캐치마인드**: 출제자가 몰래 나라 카드를 보고 이모지 최대 5개로 출제해요. '함께 하기'와 '팀별 대항' 중에서 고를 수 있어요.
 
 설치 없이 `index.html` 하나로 동작합니다.
+
+## 이모지 그림
+
+기기마다 이모지가 다르게 보이거나 깨지지 않도록 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT License) 3D 그림을 `emoji/` 폴더에 함께 싣고 있어요. 라이선스 전문은 `emoji/LICENSE`에 있어요.
