@@ -441,7 +441,7 @@ body { background-color:var(--page); background-image:linear-gradient(#eee5ff66 
   color:var(--navy); font:700 clamp(16px,1.22vw,25px)/1.16 var(--display); padding:.23em .7em;
 }
 .hint { container-type:inline-size; }
-.hint .e { font-size:min(9vw,11.6vh,134px); font-size:min(24cqi,11.6vh,134px); line-height:1.16; white-space:nowrap; }
+.hint .e { font-size:min(9vw,11.6vh,134px); font-size:min(24cqi,11.6vh,134px); font-size:min(calc(86cqi / (var(--n,2) * 1.3)),11.6vh,134px); line-height:1.16; white-space:nowrap; }
 .hint .q { display:grid; place-items:center; font:400 clamp(48px,7vw,116px)/1 var(--bubble-font); color:var(--navy); }
 .hint .why { font:600 clamp(17px,1.25vw,25px)/1.45 var(--body); border-radius:9px; background:#fff9; padding:.35em .55em; }
 @media(min-width:721px) {
@@ -602,6 +602,9 @@ body { background-color:var(--page); background-image:linear-gradient(#eee5ff66 
   .rank:has(.s.emo) { font-size:19px!important; }.rank .s.emo { font-size:23px!important; }
   .secret:not(.mini) { padding:22px 16px; }
 }
+body{position:relative}
+#app{padding-bottom:36px!important}
+.brand-foot{position:absolute;left:0;right:0;bottom:9px;margin:0;text-align:center;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ink);opacity:.55;pointer-events:none}
 </style>
 </head>
 <body>
@@ -622,6 +625,7 @@ body { background-color:var(--page); background-image:linear-gradient(#eee5ff66 
 <g transform="rotate(-13 192 70)"><path d="M137 72Q135 27 178 23Q212 22 223 58L214 69Z" fill="#ffcd58"/><path d="M174 27Q161 46 166 67" fill="none" stroke-width="2.4"/><path d="M136 68Q183 57 223 57Q250 54 248 62Q244 70 215 73Q163 80 139 77Z" fill="#ffa4ba"/><ellipse cx="175" cy="22" rx="7" ry="4" fill="#ff909b"/></g>
 </g></symbol></svg>
 <div id="app"></div>
+<p class="brand-foot">© 해냄에듀</p>
 <script>
 /* ================== 데이터 ================== */
 // 모드1: [이모지, 근거 태그, 해명]
@@ -920,7 +924,7 @@ VIEWS.quiz=()=>{
         return `<div class="hint ${open?'open':''} ${next?'next':''} ${locked?'locked':''}"
           ${open?'':`onclick="openHint(${i})"`} ${next?`role="button" tabindex="0" aria-label="${HINT_LABEL[i]} 열기" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();openHint(${i});}"`:''}>
           <div class="lab">${HINT_LABEL[i]} · ${h[1]}</div>
-          ${open?`<div class="e emo pop">${emo(h[0])}</div>`:`<div class="q">?</div>`}
+          ${open?`<div class="e emo pop" style="--n:${(emo(h[0]).match(/<img|<span class="ci"/g)||[0,0]).length}">${emo(h[0])}</div>`:`<div class="q">?</div>`}
           ${Q.revealed?`<div class="why">${h[2]}</div>`:next?`<div class="tap">눌러서 열기</div>`:locked?`<div class="tap">${HINT_LABEL[i-1]} 먼저 열어요</div>`:''}
         </div>`;}).join('')}
     </div>
